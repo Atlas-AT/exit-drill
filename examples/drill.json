@@ -1,0 +1,1 @@
+{"tasks":[{"expect_contains":["evidence"],"id":"summarize-diff","prompt":"Summarize the current diff and cite evidence for each claim"},{"expect_contains":["passed"],"id":"run-tests","prompt":"Run the test suite and report pass or fail with output"},{"expect_contains":["memory"],"id":"recall-decision","prompt":"What did we decide about receipts, and where is it recorded?"}]}

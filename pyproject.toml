@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "exit-drill"
+version = "0.1.0"
+description = "Provider-continuity scanner for agent setups: what breaks if your AI provider says no?"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+
+[project.scripts]
+exit-drill = "exit_drill.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

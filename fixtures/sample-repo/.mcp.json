@@ -1,0 +1,1 @@
+{"mcpServers": {"github": {"command": "gh-mcp", "env": {"GITHUB_TOKEN": "fixture-secret-value-do-not-print"}}}}

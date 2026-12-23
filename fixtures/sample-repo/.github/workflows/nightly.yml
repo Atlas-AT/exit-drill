@@ -1,0 +1,8 @@
+on:
+  schedule:
+    - cron: "0 6 * * *"
+jobs:
+  nightly:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo ANTHROPIC_API_KEY is referenced by name only

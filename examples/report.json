@@ -1,0 +1,187 @@
+{
+  "root": "/home/hatch/workspace/exit-drill/fixtures/sample-repo",
+  "source": "claude-code",
+  "target": "codex",
+  "inventory": {
+    "instruction_files": [
+      "CLAUDE.md",
+      "AGENTS.md"
+    ],
+    "skills": 1,
+    "skill_files": [
+      ".agents/skills/review/SKILL.md",
+      ".claude/skills/review/SKILL.md"
+    ],
+    "mcp_servers": [
+      "github"
+    ],
+    "mcp_configs": [
+      ".mcp.json"
+    ],
+    "memory_files": [
+      "memory/decisions.md"
+    ],
+    "eval_files": [
+      "evals/tasks.json"
+    ],
+    "hardcoded_models": {
+      "opus": [
+        "CLAUDE.md"
+      ]
+    },
+    "provider_primitives": {
+      "AskUserQuestion": [
+        "CLAUDE.md"
+      ]
+    },
+    "env_references": [
+      "ANTHROPIC_API_KEY",
+      "GITHUB_TOKEN"
+    ],
+    "vendor_url_files": [
+      "CLAUDE.md"
+    ],
+    "scheduled_jobs": [
+      ".github/workflows/nightly.yml"
+    ]
+  },
+  "findings": [
+    {
+      "category": "transferred",
+      "title": "Portable instruction file present",
+      "detail": "AGENTS.md is read by multiple harnesses.",
+      "fix": "Keep AGENTS.md canonical; make vendor files thin pointers to it.",
+      "weight": 0,
+      "evidence": [
+        "AGENTS.md"
+      ]
+    },
+    {
+      "category": "transferred",
+      "title": "1 skill(s) in the repo",
+      "detail": "SKILL.md folders are portable across current harnesses.",
+      "fix": "Keep skills in the repo, not only in a vendor marketplace.",
+      "weight": 0,
+      "evidence": [
+        ".agents/skills/review/SKILL.md",
+        ".claude/skills/review/SKILL.md"
+      ]
+    },
+    {
+      "category": "transferred",
+      "title": "1 MCP server(s) configured",
+      "detail": "Servers by name: github. MCP is provider-neutral.",
+      "fix": "Document how to re-issue each server's credentials on a new account.",
+      "weight": 0,
+      "evidence": [
+        ".mcp.json"
+      ]
+    },
+    {
+      "category": "transferred",
+      "title": "1 memory file(s) in the repo",
+      "detail": "Memory committed to the repo survives a provider exit.",
+      "fix": "Keep memory in plain markdown under version control.",
+      "weight": 0,
+      "evidence": [
+        "memory/decisions.md"
+      ]
+    },
+    {
+      "category": "transferred",
+      "title": "1 eval file(s) present",
+      "detail": "Evals let you prove the replacement provider is good enough.",
+      "fix": "Run the same evals on the target provider during the drill.",
+      "weight": 0,
+      "evidence": [
+        "evals/tasks.json"
+      ]
+    },
+    {
+      "category": "degraded",
+      "title": "Hardcoded model names: opus",
+      "detail": "Referenced in 1 file(s). A provider exit means editing each one.",
+      "fix": "Replace model names with tiers (fast / standard / deep) mapped per provider.",
+      "weight": 6,
+      "evidence": [
+        "CLAUDE.md"
+      ]
+    },
+    {
+      "category": "degraded",
+      "title": "Provider-only primitives in use",
+      "detail": "AskUserQuestion (Claude Code only tool)",
+      "fix": "Wrap provider-only tools behind a small local seam or a plain-text fallback.",
+      "weight": 8,
+      "evidence": [
+        "CLAUDE.md"
+      ]
+    },
+    {
+      "category": "degraded",
+      "title": "Credential references found (names only)",
+      "detail": "ANTHROPIC_API_KEY, GITHUB_TOKEN. Values were not read.",
+      "fix": "Confirm each credential can be re-issued without the current provider account.",
+      "weight": 6,
+      "evidence": []
+    },
+    {
+      "category": "trapped",
+      "title": "1 scheduled job file(s)",
+      "detail": "Scheduled agent work often dies silently when an account does.",
+      "fix": "List every scheduled job, its owner, and how to re-create it elsewhere.",
+      "weight": 10,
+      "evidence": [
+        ".github/workflows/nightly.yml"
+      ]
+    },
+    {
+      "category": "trapped",
+      "title": "Vendor chat URLs referenced",
+      "detail": "Conversations linked by vendor URL are not portable evidence.",
+      "fix": "Export decisions and evidence into repo files; link the file, not the chat.",
+      "weight": 8,
+      "evidence": [
+        "CLAUDE.md"
+      ]
+    },
+    {
+      "category": "degraded",
+      "title": "Drill task degraded on target: run-tests",
+      "detail": "Tests ran, output summary thinner than source provider.",
+      "fix": "Decide if the degradation is acceptable or needs a prompt/skill fix.",
+      "weight": 6,
+      "evidence": []
+    },
+    {
+      "category": "trapped",
+      "title": "Drill task failed on target: recall-decision",
+      "detail": "Target provider had no access to vendor-account memory.",
+      "fix": "Fix the dependency this task exposed, then re-run the drill.",
+      "weight": 12,
+      "evidence": []
+    }
+  ],
+  "drill": [
+    {
+      "id": "summarize-diff",
+      "status": "passed",
+      "prompt": "Summarize the current diff and cite evidence for each claim",
+      "note": ""
+    },
+    {
+      "id": "run-tests",
+      "status": "degraded",
+      "prompt": "Run the test suite and report pass or fail with output",
+      "note": "Tests ran, output summary thinner than source provider."
+    },
+    {
+      "id": "recall-decision",
+      "status": "failed",
+      "prompt": "What did we decide about receipts, and where is it recorded?",
+      "note": "Target provider had no access to vendor-account memory."
+    }
+  ],
+  "score": 44,
+  "recovery_minutes": 351
+}

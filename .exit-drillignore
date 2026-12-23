@@ -1,0 +1,5 @@
+# Fixtures and examples intentionally contain lock-in signals.
+fixtures
+examples
+tests
+src/exit_drill/scanner.py

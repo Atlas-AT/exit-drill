@@ -1,0 +1,1 @@
+{"results":{"recall-decision":{"note":"Target provider had no access to vendor-account memory.","status":"failed"},"run-tests":{"note":"Tests ran, output summary thinner than source provider.","status":"degraded"},"summarize-diff":{"output":"Summary with evidence cited per claim."}}}

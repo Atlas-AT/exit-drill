@@ -1,0 +1,1 @@
+{"tasks": [{"id": "summarize-diff", "prompt": "Summarize the diff", "expect_contains": ["evidence"]}]}
