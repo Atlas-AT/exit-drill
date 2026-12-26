@@ -6,7 +6,7 @@
 [![Agent skill](https://img.shields.io/badge/agent-skill-6642c1)](skills/exit-drill/SKILL.md)
 [![Python](https://img.shields.io/badge/language-Python-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Python >=3.10](https://img.shields.io/badge/python-%3E%3D3.10-339933?logo=python&logoColor=white)](pyproject.toml)
-[![Tests: 7 passing](https://img.shields.io/badge/tests-7%20passing-brightgreen)](tests/test_scanner.py)
+[![Tests: 10 passing](https://img.shields.io/badge/tests-10%20passing-brightgreen)](tests/test_scanner.py)
 [![Share on X](https://img.shields.io/badge/Share%20on-X-000000?style=social&logo=x&logoColor=black)](https://x.com/intent/post?text=exit-drill%3A%20if%20your%20AI%20provider%20says%20no%20tomorrow%2C%20what%20breaks%3F%20A%20read-only%2C%20zero-token%20continuity%20scanner%20for%20agent%20setups.&url=https%3A%2F%2Fgithub.com%2FAtlas-AT%2Fexit-drill)
 
 # exit-drill
@@ -106,7 +106,9 @@ Copy `skills/exit-drill/` into your harness skills directory
 | Hardcoded models | opus, gpt-*, gemini-*, grok-* in config | Degraded; use tiers mapped per provider |
 | Provider primitives | AskUserQuestion, EnterWorktree, CLAUDE_PLUGIN_ROOT, subagent_type | Degraded; wrap behind a local seam |
 | Credentials | *_API_KEY, *_TOKEN references | Names only, values never read |
-| Scheduled jobs | cron in workflow files | Trapped; they die silently with an account |
+| Scheduled jobs | cron lines, cron.d/ definitions, schedule/interval frontmatter | Trapped; they die silently with an account |
+| Persona files | SOUL.md, IDENTITY.md, USER.md | Transfer as markdown; target must be told to load them |
+| Custom connectors | custom-connectors/, CONNECTOR.md, connector.yaml | Degraded; re-register and re-issue credentials |
 | Vendor chat URLs | claude.ai, chatgpt.com links | Trapped; export decisions into repo files |
 
 ## The drill
@@ -186,7 +188,7 @@ Machine-readable: [examples/report.json](examples/report.json)
 
 ## Limits
 
-Honest limits, v0.1.0:
+Honest limits, v0.1.1:
 
 - **It does not migrate anything.** It reports and ranks fixes; you or
   your agent do the work.
@@ -204,8 +206,8 @@ Honest limits, v0.1.0:
 ## Development
 
 ```bash
-python3 -m unittest discover -s tests -v   # 7 tests
-PYTHONPATH=src python3 -m exit_drill scan .  # dogfood: 71/100
+python3 -m unittest discover -s tests -v   # 10 tests
+PYTHONPATH=src python3 -m exit_drill scan .  # dogfood: 63/100
 ```
 
 Zero dependencies by design. If a change needs a dependency, it needs a

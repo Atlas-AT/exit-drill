@@ -39,6 +39,14 @@ MCP_CONFIGS = [
     ".vscode/mcp.json",
 ]
 MEMORY_GLOBS = ["MEMORY.md", "memory/*.md", ".claude/memory/*.md", "docs/memory/*.md"]
+# Agent-home persona/identity files: instruction-class, portable as markdown,
+# but the target harness must be told to load them.
+PERSONA_FILES = ["SOUL.md", "IDENTITY.md", "USER.md", "PERSONA.md"]
+# Schedule definitions in agent homes rarely say "cron:"; they live in
+# cron.d/-style directories or carry schedule frontmatter.
+SCHEDULE_DIRS = {"cron.d", "crons", "cron", "schedules", "scheduled"}
+CONNECTOR_DIRS = {"custom-connectors", "connectors", ".connectors"}
+CONNECTOR_FILES = {"CONNECTOR.md", "connector.yaml", "connector.yml", "connector.json"}
 EVAL_DIRS = ["evals", "eval", "benchmarks", "tests/evals"]
 
 MODEL_RE = re.compile(
@@ -67,6 +75,9 @@ VENDOR_URL_RE = re.compile(
     r"https?://(?:claude\.ai|chatgpt\.com|gemini\.google\.com|grok\.com)\b[^\s\"')]*"
 )
 CRON_RE = re.compile(r"(?m)^\s*-?\s*cron\s*:")
+SCHEDULE_FRONTMATTER_RE = re.compile(
+    r"(?mi)^\s*(?:schedule|interval|every|heartbeat)\s*[:=]\s*\S+"
+    r"|^\s*on:\s*schedule\b")
 
 
 @dataclass
@@ -180,6 +191,7 @@ def scan(root: str | Path, source: str = "claude-code", target: str = "codex",
         raise ValueError(f"not a directory: {root}")
 
     instructions = [rel for rel in INSTRUCTION_FILES if (root / rel).is_file()]
+    persona_files = [rel for rel in PERSONA_FILES if (root / rel).is_file()]
     skill_count, skill_files = _count_skills(root)
     mcp_servers, mcp_configs = _mcp_servers(root)
     memory_files = sorted({
@@ -196,6 +208,7 @@ def scan(root: str | Path, source: str = "claude-code", target: str = "codex",
     env_names: set[str] = set()
     vendor_urls: list[str] = []
     cron_files: list[str] = []
+    connector_files: list[str] = []
 
     for path in _iter_files(root):
         if path.suffix.lower() not in TEXT_SUFFIXES and path.name not in INSTRUCTION_FILES:
@@ -230,8 +243,18 @@ def scan(root: str | Path, source: str = "claude-code", target: str = "codex",
         env_names.update(ENV_RE.findall(text))
         if VENDOR_URL_RE.search(text) and rel not in vendor_urls:
             vendor_urls.append(rel)
-        if CRON_RE.search(text) and rel not in cron_files:
+        parts = set(Path(rel).parts)
+        is_schedule = (
+            CRON_RE.search(text)
+            or SCHEDULE_FRONTMATTER_RE.search(text)
+            or parts & SCHEDULE_DIRS
+            or "interval@" in path.name
+            or path.suffix == ".cron"
+        )
+        if is_schedule and "_archive" not in parts and rel not in cron_files:
             cron_files.append(rel)
+        if path.name in CONNECTOR_FILES and rel not in connector_files:
+            connector_files.append(rel)
 
     inventory = {
         "instruction_files": instructions,
@@ -245,7 +268,9 @@ def scan(root: str | Path, source: str = "claude-code", target: str = "codex",
         "provider_primitives": {k: sorted(v) for k, v in sorted(primitive_hits.items())},
         "env_references": sorted(env_names),
         "vendor_url_files": vendor_urls,
-        "scheduled_jobs": cron_files,
+        "scheduled_jobs": sorted(cron_files),
+        "persona_files": persona_files,
+        "connector_files": sorted(connector_files),
     }
 
     findings: list[Finding] = []
@@ -278,6 +303,25 @@ def scan(root: str | Path, source: str = "claude-code", target: str = "codex",
             "SKILL.md folders are portable across current harnesses.",
             "Keep skills in the repo, not only in a vendor marketplace.",
             0, skill_files[:10]))
+
+    if persona_files:
+        findings.append(Finding(
+            "transferred", f"{len(persona_files)} persona/identity file(s) in the repo",
+            f"{', '.join(persona_files)}: persona survives as markdown, "
+            "but the target harness must be told to load it.",
+            "Point the target harness at the persona files explicitly; "
+            "do not assume it reads them by default.",
+            0, persona_files))
+
+    if connector_files:
+        findings.append(Finding(
+            "degraded", f"{len(connector_files)} custom connector definition file(s)",
+            "Connector definitions transfer as files, but each connector "
+            "must be re-registered and its credentials re-issued on the "
+            "target provider. Credential names only; values were not read.",
+            "List every custom connector, what it reaches, and how to "
+            "re-register it without the current provider account.",
+            6, sorted(connector_files)[:10]))
 
     if mcp_servers:
         findings.append(Finding(
@@ -437,6 +481,8 @@ def render_receipt(report: Report) -> str:
         f"- Eval files: {len(inv['eval_files'])}",
         f"- Hardcoded models: {', '.join(inv['hardcoded_models']) or 'none'}",
         f"- Scheduled job files: {len(inv['scheduled_jobs'])}",
+        f"- Persona files: {', '.join(inv.get('persona_files', [])) or 'none'}",
+        f"- Connector definition files: {len(inv.get('connector_files', []))}",
         "",
     ]
     for category, heading in (("transferred", "Transferred clean"),
